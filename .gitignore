@@ -1,0 +1,8 @@
+build/
+dist/
+*.spec
+__pycache__/
+*.pyc
+*.jpg
+!docs/**
+!release/gif_to_jpg.exe
