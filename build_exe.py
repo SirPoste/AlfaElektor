@@ -102,12 +102,13 @@ def find_tcl_tk() -> tuple[Path, Path]:
                 listing.append(f"  {sub}/: {names or '(vazio)'}")
 
     raise SystemExit(
-        "Não foi possível localizar Tcl/Tk automaticamente.\n\n"
-        "Opção A (mais simples): descarregue o .exe já compilado da Action "
-        "'Build Windows EXE' no GitHub.\n\n"
-        "Opção B: defina as variáveis e volte a correr build_exe.bat:\n"
-        "  set TCL_LIBRARY=C:\\Path\\para\\Python\\tcl\\tcl8.6\n"
-        "  set TK_LIBRARY=C:\\Path\\para\\Python\\tcl\\tk8.6\n\n"
+        "Não foi possível localizar Tcl/Tk automaticamente.\n"
+        "Se na pasta do Python não existe a pasta 'tcl', esta instalação "
+        "não serve para gerar o .exe (comum no Python da Microsoft Store).\n\n"
+        "Recomendado: descarregue o .exe já compilado da Action "
+        "'Build Windows EXE' no GitHub — não precisa de pasta tcl local.\n\n"
+        "Alternativa: instale Python de https://www.python.org marcando "
+        "'tcl/tk and IDLE', e volte a correr build_exe.bat.\n\n"
         "Pastas analisadas:\n" + "\n".join(listing)
     )
 

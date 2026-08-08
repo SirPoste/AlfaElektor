@@ -6,21 +6,19 @@ Trabalha na **pasta do próprio `.exe`**: coloque o executável onde faz downloa
 
 ## Forma mais simples: usar o `.exe`
 
-Não precisa de Python nem de `requirements.txt`.
+Não precisa de Python, nem de pasta `tcl`, nem de `requirements.txt`.
 
-1. Descarregue `gif_to_jpg.exe` no artefacto da Action **Build Windows EXE**.
-2. Coloque o `.exe` na pasta dos downloads `.gif`.
+1. Abra a Action **Build Windows EXE** e descarregue o artefacto `gif_to_jpg-exe`  
+   (exemplo: https://github.com/SirPoste/AlfaElektor/actions/runs/31255586538).
+2. Extraia `gif_to_jpg.exe` e coloque-o na pasta dos downloads `.gif`.
 3. Abra `gif_to_jpg.exe` e clique em **Iniciar conversão**.
 
-Para gerar o `.exe` no Windows: execute `build_exe.bat` (usa `build_exe.py` para embutir Tcl/Tk e evitar o erro `_tcl_data`). O ficheiro fica em `dist\gif_to_jpg.exe`.
+### Sem pasta `tcl` no Python?
 
-Se o build local não encontrar Tcl/Tk, use o `.exe` da Action do GitHub, ou defina:
+Isso é normal em algumas instalações (Microsoft Store / Python incompleto).  
+**Não tente compilar localmente** nesse caso — use o `.exe` da Action (já traz Tcl/Tk dentro).
 
-```bat
-set TCL_LIBRARY=C:\Path\para\Python\tcl\tcl8.6
-set TK_LIBRARY=C:\Path\para\Python\tcl\tk8.6
-build_exe.bat
-```
+Só para gerar o `.exe` no seu PC: precisa do Python de https://www.python.org com a opção **tcl/tk and IDLE** marcada. Depois: `build_exe.bat`.
 
 ## Utilização com Python
 
