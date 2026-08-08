@@ -4,31 +4,37 @@ Programa com **interface gráfica** que converte ficheiros `.gif` para `.jpg` e 
 
 Trabalha na **pasta do próprio `.exe`**: coloque o executável onde faz download das imagens `.gif` e clique em **Iniciar conversão**.
 
-## Executável Windows (`.exe`)
+## Forma mais simples: usar o `.exe`
 
-1. Descarregue `gif_to_jpg.exe` (artefacto da Action **Build Windows EXE**, ou gere com `build_exe.bat`).
+Não precisa de Python nem de `requirements.txt`.
+
+1. Descarregue `gif_to_jpg.exe` no artefacto da Action **Build Windows EXE**.
 2. Coloque o `.exe` na pasta dos downloads `.gif`.
-3. Abra `gif_to_jpg.exe` (sem janela de linha de comandos).
-4. Clique em **Iniciar conversão**.
+3. Abra `gif_to_jpg.exe` e clique em **Iniciar conversão**.
 
-Para gerar o `.exe` no Windows:
-
-```bat
-build_exe.bat
-```
-
-O ficheiro fica em `dist\gif_to_jpg.exe`.
+Para gerar o `.exe` no Windows: execute `build_exe.bat` (o ficheiro fica em `dist\gif_to_jpg.exe`).
 
 ## Utilização com Python
 
-```bash
-pip install -r requirements.txt
+**Não** execute `requirements.txt` com o Python (`python requirements.txt` dá SyntaxError).
+
+No Windows, o mais fácil:
+
+```bat
+install.bat
+run.bat
+```
+
+Ou na linha de comandos:
+
+```bat
+python -m pip install -r requirements.txt
 python gif_to_jpg.py
 ```
 
 Modo linha de comandos (opcional):
 
-```bash
+```bat
 python gif_to_jpg.py --cli
 python gif_to_jpg.py --cli --dry-run
 python gif_to_jpg.py --cli -q 95
