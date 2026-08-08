@@ -12,7 +12,7 @@ Não precisa de Python nem de `requirements.txt`.
 2. Coloque o `.exe` na pasta dos downloads `.gif`.
 3. Abra `gif_to_jpg.exe` e clique em **Iniciar conversão**.
 
-Para gerar o `.exe` no Windows: execute `build_exe.bat` (o ficheiro fica em `dist\gif_to_jpg.exe`).
+Para gerar o `.exe` no Windows: execute `build_exe.bat` (usa `build_exe.py` para embutir Tcl/Tk e evitar o erro `_tcl_data`). O ficheiro fica em `dist\gif_to_jpg.exe`.
 
 ## Utilização com Python
 

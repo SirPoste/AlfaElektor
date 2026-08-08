@@ -16,22 +16,33 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          # 3.12 evita problemas conhecidos de tkinter em venv com 3.13.0
+          python-version: "3.12.8"
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt pyinstaller
 
+      - name: Verify tkinter
+        run: |
+          python -c "import tkinter, sys; from pathlib import Path; print(sys.base_prefix); r=tkinter.Tk(); r.withdraw(); r.destroy(); print('tkinter OK', tkinter.TkVersion)"
+
       - name: Build EXE
-        run: >
-          python -m PyInstaller
-          --noconfirm
-          --clean
-          --onefile
-          --windowed
-          --name gif_to_jpg
-          gif_to_jpg.py
+        run: python build_exe.py
+
+      - name: Verify Tcl/Tk bundled in EXE
+        shell: powershell
+        run: |
+          $exe = "dist/gif_to_jpg.exe"
+          if (-not (Test-Path $exe)) { throw "EXE em falta: $exe" }
+          # O one-file guarda os dados no arquivo; procurar strings _tcl_data/_tk_data
+          $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $exe))
+          $text = [System.Text.Encoding]::ASCII.GetString($bytes)
+          if ($text -notmatch "_tcl_data") { throw "Pacote sem _tcl_data" }
+          if ($text -notmatch "_tk_data") { throw "Pacote sem _tk_data" }
+          if ($text -notmatch "init.tcl") { throw "Pacote sem init.tcl" }
+          Write-Host "Verificacao OK: _tcl_data, _tk_data e init.tcl presentes no EXE"
 
       - name: Upload EXE
         uses: actions/upload-artifact@v4

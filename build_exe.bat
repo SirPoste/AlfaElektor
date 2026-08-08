@@ -11,7 +11,9 @@ if errorlevel 1 (
   exit /b 1
 )
 
-python -m PyInstaller --noconfirm --clean --onefile --windowed --name gif_to_jpg gif_to_jpg.py
+echo.
+echo A gerar o executavel com Tcl/Tk embutidos...
+python build_exe.py
 if errorlevel 1 (
   echo Falha ao criar o executavel.
   pause
