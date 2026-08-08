@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Converte ficheiros .gif de uma pasta para .jpg e remove os .gif originais."""
+"""Converte ficheiros .gif da pasta do executável para .jpg e remove os .gif."""
 
 from __future__ import annotations
 
@@ -8,6 +8,13 @@ import sys
 from pathlib import Path
 
 from PIL import Image
+
+
+def app_dir() -> Path:
+    """Pasta onde está o .exe (PyInstaller) ou o script .py."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent
 
 
 def convert_gif_to_jpg(gif_path: Path, quality: int = 90) -> Path:
@@ -70,15 +77,15 @@ def process_folder(folder: Path, quality: int, dry_run: bool) -> int:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Converte todos os ficheiros .gif de uma pasta para .jpg "
+            "Converte todos os ficheiros .gif da pasta do programa para .jpg "
             "e elimina os .gif, mantendo só os .jpg."
         )
     )
     parser.add_argument(
         "pasta",
         nargs="?",
-        default=".",
-        help="Pasta com os ficheiros .gif (predefinição: pasta atual)",
+        default=None,
+        help="Pasta com os ficheiros .gif (predefinição: pasta do .exe / script)",
     )
     parser.add_argument(
         "-q",
@@ -93,16 +100,36 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Mostra o que seria feito sem converter nem apagar ficheiros",
     )
+    parser.add_argument(
+        "--no-pause",
+        action="store_true",
+        help="Não espera por Enter no fim (útil em scripts)",
+    )
     return parser.parse_args()
+
+
+def pause_if_needed(no_pause: bool) -> None:
+    """Mantém a janela aberta ao fazer duplo clique no .exe."""
+    if no_pause or not getattr(sys, "frozen", False):
+        return
+    try:
+        input("\nPressione Enter para fechar...")
+    except EOFError:
+        pass
 
 
 def main() -> int:
     args = parse_args()
     if not 1 <= args.quality <= 100:
         print("Erro: a qualidade deve estar entre 1 e 100.", file=sys.stderr)
+        pause_if_needed(args.no_pause)
         return 1
-    folder = Path(args.pasta).expanduser().resolve()
-    return process_folder(folder, quality=args.quality, dry_run=args.dry_run)
+
+    folder = Path(args.pasta).expanduser().resolve() if args.pasta else app_dir()
+    print(f"Pasta de trabalho: {folder}")
+    code = process_folder(folder, quality=args.quality, dry_run=args.dry_run)
+    pause_if_needed(args.no_pause)
+    return code
 
 
 if __name__ == "__main__":
