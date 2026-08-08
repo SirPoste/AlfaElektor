@@ -9,40 +9,107 @@ import sys
 from pathlib import Path
 
 
-def find_tcl_tk() -> tuple[Path, Path]:
-    """Localiza as pastas tcl8.x e tk8.x da instalação Python."""
+def _valid_pair(tcl_dir: Path, tk_dir: Path) -> bool:
+    return tcl_dir.is_dir() and (tcl_dir / "init.tcl").is_file() and tk_dir.is_dir()
+
+
+def _from_env() -> tuple[Path, Path] | None:
+    tcl = os.environ.get("TCL_LIBRARY", "").strip()
+    tk = os.environ.get("TK_LIBRARY", "").strip()
+    if not tcl or not tk:
+        return None
+    pair = (Path(tcl), Path(tk))
+    return pair if _valid_pair(*pair) else None
+
+
+def _from_tkinter() -> tuple[Path, Path] | None:
+    """Pergunta ao Tcl/Tk em execução onde estão as bibliotecas."""
+    import tkinter
+
+    root = tkinter.Tk()
+    root.withdraw()
+    try:
+        tcl_dir = Path(root.tk.exprstring("$tcl_library"))
+        tk_dir = Path(root.tk.exprstring("$tk_library"))
+        # Em alguns layouts, $tcl_library aponta para .../tcl8.6
+        if _valid_pair(tcl_dir, tk_dir):
+            return tcl_dir, tk_dir
+
+        # Fallback: pasta pai comum (ex.: .../tcl)
+        parent = tcl_dir.parent
+        tcl_dirs = sorted(parent.glob("tcl8.*"))
+        tk_dirs = sorted(parent.glob("tk8.*"))
+        if tcl_dirs and tk_dirs and _valid_pair(tcl_dirs[-1], tk_dirs[-1]):
+            return tcl_dirs[-1], tk_dirs[-1]
+    finally:
+        root.destroy()
+    return None
+
+
+def _from_filesystem() -> tuple[Path, Path] | None:
     roots = [
         Path(sys.base_prefix),
         Path(sys.prefix),
         Path(sys.exec_prefix),
     ]
+    # python.org / embeddable / venv → base_prefix real
+    try:
+        import sysconfig
 
-    candidates: list[tuple[Path, Path]] = []
+        roots.append(Path(sysconfig.get_config_var("base") or sys.base_prefix))
+        roots.append(Path(sysconfig.get_paths().get("data") or sys.base_prefix))
+    except Exception:  # noqa: BLE001
+        pass
+
+    seen: set[Path] = set()
     for root in roots:
-        tcl_root = root / "tcl"
-        if tcl_root.is_dir():
-            tcl_dirs = sorted(tcl_root.glob("tcl8.*"))
-            tk_dirs = sorted(tcl_root.glob("tk8.*"))
-            if tcl_dirs and tk_dirs:
-                candidates.append((tcl_dirs[-1], tk_dirs[-1]))
+        root = root.resolve()
+        if root in seen:
+            continue
+        seen.add(root)
 
-        lib = root / "lib"
-        if lib.is_dir():
-            tcl_dirs = sorted(lib.glob("tcl8.*"))
-            tk_dirs = sorted(lib.glob("tk8.*"))
-            if tcl_dirs and tk_dirs:
-                candidates.append((tcl_dirs[-1], tk_dirs[-1]))
+        for base in (root / "tcl", root / "lib", root / "Library" / "lib", root):
+            if not base.is_dir():
+                continue
+            tcl_dirs = sorted(base.glob("tcl8.*"))
+            tk_dirs = sorted(base.glob("tk8.*"))
+            if tcl_dirs and tk_dirs and _valid_pair(tcl_dirs[-1], tk_dirs[-1]):
+                return tcl_dirs[-1], tk_dirs[-1]
 
-    if not candidates:
-        raise SystemExit(
-            "Não foi possível localizar Tcl/Tk. "
-            "Instale Python com tkinter (python.org) e tente novamente."
-        )
+            # Às vezes tk8.x está dentro de tcl8.x
+            for tcl_dir in tcl_dirs:
+                nested_tk = sorted(tcl_dir.glob("tk8.*"))
+                if nested_tk and _valid_pair(tcl_dir, nested_tk[-1]):
+                    return tcl_dir, nested_tk[-1]
+    return None
 
-    tcl_dir, tk_dir = candidates[0]
-    if not (tcl_dir / "init.tcl").is_file():
-        raise SystemExit(f"init.tcl em falta em: {tcl_dir}")
-    return tcl_dir, tk_dir
+
+def find_tcl_tk() -> tuple[Path, Path]:
+    """Localiza as pastas tcl8.x e tk8.x da instalação Python."""
+    for finder in (_from_env, _from_tkinter, _from_filesystem):
+        found = finder()
+        if found:
+            return found
+
+    roots = [Path(sys.base_prefix), Path(sys.prefix), Path(sys.exec_prefix)]
+    listing = []
+    for root in roots:
+        listing.append(f"- {root}")
+        for sub in ("tcl", "lib"):
+            p = root / sub
+            if p.is_dir():
+                names = ", ".join(sorted(x.name for x in p.iterdir())[:20])
+                listing.append(f"  {sub}/: {names or '(vazio)'}")
+
+    raise SystemExit(
+        "Não foi possível localizar Tcl/Tk automaticamente.\n\n"
+        "Opção A (mais simples): descarregue o .exe já compilado da Action "
+        "'Build Windows EXE' no GitHub.\n\n"
+        "Opção B: defina as variáveis e volte a correr build_exe.bat:\n"
+        "  set TCL_LIBRARY=C:\\Path\\para\\Python\\tcl\\tcl8.6\n"
+        "  set TK_LIBRARY=C:\\Path\\para\\Python\\tcl\\tk8.6\n\n"
+        "Pastas analisadas:\n" + "\n".join(listing)
+    )
 
 
 def main() -> int:
@@ -51,6 +118,10 @@ def main() -> int:
     if not script.is_file():
         raise SystemExit(f"Script não encontrado: {script}")
 
+    print(f"Python: {sys.version}")
+    print(f"Prefix: {sys.prefix}")
+    print(f"Base:   {sys.base_prefix}")
+
     # Confirmar que tkinter funciona antes de empacotar
     try:
         import tkinter
@@ -58,8 +129,13 @@ def main() -> int:
         test = tkinter.Tk()
         test.withdraw()
         test.destroy()
+        print(f"tkinter OK (Tcl/Tk {tkinter.TclVersion}/{tkinter.TkVersion})")
     except Exception as exc:  # noqa: BLE001
-        raise SystemExit(f"tkinter não está utilizável: {exc}") from exc
+        raise SystemExit(
+            f"tkinter não está utilizável: {exc}\n"
+            "Instale Python de https://www.python.org (com tcl/tk) "
+            "ou use o .exe da Action do GitHub."
+        ) from exc
 
     tcl_dir, tk_dir = find_tcl_tk()
     print(f"Tcl: {tcl_dir}")

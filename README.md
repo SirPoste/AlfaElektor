@@ -14,6 +14,14 @@ Não precisa de Python nem de `requirements.txt`.
 
 Para gerar o `.exe` no Windows: execute `build_exe.bat` (usa `build_exe.py` para embutir Tcl/Tk e evitar o erro `_tcl_data`). O ficheiro fica em `dist\gif_to_jpg.exe`.
 
+Se o build local não encontrar Tcl/Tk, use o `.exe` da Action do GitHub, ou defina:
+
+```bat
+set TCL_LIBRARY=C:\Path\para\Python\tcl\tcl8.6
+set TK_LIBRARY=C:\Path\para\Python\tcl\tk8.6
+build_exe.bat
+```
+
 ## Utilização com Python
 
 **Não** execute `requirements.txt` com o Python (`python requirements.txt` dá SyntaxError).
